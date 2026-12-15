@@ -24,7 +24,7 @@ class AuthController extends Controller
 
         // MEMBER LOGIN
         if ($request->role === 'member') {
-            $user = User::where('role', 'member')
+            $member = User::where('role', 'member')
                 ->where(function ($query) use ($request) {
                     $query->where('email', $request->login_id)
                           ->orWhere('student_id', $request->login_id);
@@ -32,11 +32,11 @@ class AuthController extends Controller
                 ->first();
 
             if (
-                $user &&
-                $user->status === 'active' &&
-                Hash::check($request->password, $user->password)
+                $member &&
+                $member->status === 'active' &&
+                Hash::check($request->password, $member->password)
             ) {
-                Auth::login($user);
+                Auth::login($member);
                 $request->session()->regenerate();
 
                 return redirect()->route('member.dashboard');
@@ -80,20 +80,25 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        // Validate common registration fields
+        $request->validate([
+            'role' => 'required|in:member,club_admin',
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:users,email',
+            'password' => 'required|string|min:6|confirmed',
+        ]);
+
         // MEMBER REGISTRATION
         if ($request->role === 'member') {
-            $validated = $request->validate([
-                'name' => 'required|string|max:255',
+            $request->validate([
                 'student_id' => 'required|string|max:50|unique:users,student_id',
-                'email' => 'required|email|max:255|unique:users,email',
-                'password' => 'required|string|min:6|confirmed',
             ]);
 
             User::create([
-                'name' => $validated['name'],
-                'student_id' => $validated['student_id'],
-                'email' => $validated['email'],
-                'password' => Hash::make($validated['password']),
+                'name' => $request->name,
+                'student_id' => $request->student_id,
+                'email' => $request->email,
+                'password' => Hash::make($request->password),
                 'role' => 'member',
                 'status' => 'active',
             ]);
@@ -106,12 +111,8 @@ class AuthController extends Controller
 
         // CLUB ADMIN REGISTRATION
         $request->validate([
-            'role' => 'required|in:club_admin',
-            'name' => 'required|string|max:255',
             'staff_id' => 'required|string|max:50',
             'requested_club_name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:6|confirmed',
         ]);
 
         User::create([
