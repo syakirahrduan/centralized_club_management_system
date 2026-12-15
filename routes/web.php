@@ -1,12 +1,14 @@
 <?php
 
+use App\Http\Controllers\MemberController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\SystemAdmin\DashboardController;
 use App\Http\Controllers\SystemAdmin\ClubController;
 
 // Public Routes (Login & Register)
-Route::get('/', [AuthController::class, 'showLogin'])->name('login');
+Route::get('/', [AuthController::class, 'showLogin']);
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -53,4 +55,26 @@ Route::middleware(['auth', 'system.admin'])->prefix('system-admin')->name('syste
     Route::get('/settings', [\App\Http\Controllers\SystemAdmin\SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings/profile', [\App\Http\Controllers\SystemAdmin\SettingsController::class, 'updateProfile'])->name('settings.profile');
     Route::put('/settings/password', [\App\Http\Controllers\SystemAdmin\SettingsController::class, 'updatePassword'])->name('settings.password');
+
+}); // End of System Admin routes
+
+
+Route::middleware(['auth'])->prefix('member')->name('member.')->group(function () {
+    // Member Dashboard
+    Route::get('/dashboard', [MemberController::class, 'index'])->name('dashboard');
+
+    // View Member Profile
+    Route::get('/profile', [MemberController::class, 'profile'])->name('profile');
+
+    // Edit Member Profile
+    Route::get('/profile/edit', [MemberController::class, 'edit'])->name('profile.edit');
+
+    // Update Member Profile
+    Route::put('/profile', [MemberController::class, 'update'])->name('profile.update');
+
+    // Delete Member Account
+    Route::delete('/profile', [MemberController::class, 'destroy'])->name('profile.destroy');
+
+    // View My Clubs
+    Route::get('/clubs', [MemberController::class, 'clubs'])->name('clubs');
 });
