@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 
@@ -15,49 +14,66 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    
-public function login(Request $request)
-{
-    $request->validate([
-        'role' => 'required|in:member,club_admin,system_admin',
-        'login_id' => 'required|string',
-        'password' => 'required|string',
-    ]);
+    public function login(Request $request)
+    {
+        $request->validate([
+            'role' => 'required|in:member,club_admin,system_admin',
+            'login_id' => 'required|string',
+            'password' => 'required|string',
+        ]);
 
-    // Member login under the other groupmember's scope
-    if ($request->role === 'member') {
-        return redirect()->route('portal.placeholder');
-    }
+        // MEMBER LOGIN
+        if ($request->role === 'member') {
+            $member = User::where('role', 'member')
+                ->where(function ($query) use ($request) {
+                    $query->where('email', $request->login_id)
+                          ->orWhere('student_id', $request->login_id);
+                })
+                ->first();
 
-    // Find user based on selected role and login ID
-    $user = User::where('role', $request->role)
-        ->where(function ($query) use ($request) {
-            $query->where('email', $request->login_id)
-                  ->orWhere('staff_id', $request->login_id);
-        })
-        ->first();
+            if (
+                $member &&
+                $member->status === 'active' &&
+                Hash::check($request->password, $member->password)
+            ) {
+                Auth::login($member);
+                $request->session()->regenerate();
 
-    // Check whether the password is correct
-    if ($user && Hash::check($request->password, $user->password)) {
+                return redirect()->route('member.dashboard');
+            }
 
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        // Redirect based on user role
-        if ($user->role === 'system_admin') {
-            return redirect()->route('system_admin.dashboard');
+            return back()->withErrors([
+                'login_id' => 'Invalid Member credentials or inactive account.',
+            ])->onlyInput('login_id', 'role');
         }
 
-        if ($user->role === 'club_admin') {
-            return redirect()->route('club_admin.dashboard');
+        // CLUB ADMIN AND SYSTEM ADMIN LOGIN
+        $user = User::where('role', $request->role)
+            ->where(function ($query) use ($request) {
+                $query->where('email', $request->login_id)
+                      ->orWhere('staff_id', $request->login_id);
+            })
+            ->first();
+
+        if ($user && Hash::check($request->password, $user->password)) {
+            Auth::login($user);
+            $request->session()->regenerate();
+
+            // SYSTEM ADMIN REDIRECT
+            if ($user->role === 'system_admin') {
+                return redirect()->route('system_admin.dashboard');
+            }
+
+            // CLUB ADMIN REDIRECT
+            if ($user->role === 'club_admin') {
+                return redirect()->route('club_admin.dashboard');
+            }
         }
+
+        return back()->withErrors([
+            'login_id' => 'Invalid login credentials.',
+        ])->onlyInput('login_id', 'role');
     }
-
-    return back()->withErrors([
-        'login_id' => 'Invalid login credentials.',
-    ])->onlyInput('login_id', 'role');
-}
-
 
     public function showRegister()
     {
@@ -66,25 +82,45 @@ public function login(Request $request)
 
     public function register(Request $request)
     {
-        // Ignore Member registration flow (groupmate's part) -> redirect to blank page
-        if ($request->role === 'member') {
-            return redirect()->route('portal.placeholder');
-        }
-
-        // Only process Club Admin registration
+        // Validate common registration fields
         $request->validate([
-            'role' => 'required|in:club_admin',
+            'role' => 'required|in:member,club_admin',
             'name' => 'required|string|max:255',
-            'staff_id' => 'required|string|max:50',
-            'requested_club_name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
+            'email' => 'required|email|max:255|unique:users,email',
             'password' => 'required|string|min:6|confirmed',
         ]);
 
-        \App\Models\User::create([
+        // MEMBER REGISTRATION
+        if ($request->role === 'member') {
+            $request->validate([
+                'student_id' => 'required|string|max:50|unique:users,student_id',
+            ]);
+
+            User::create([
+                'name' => $request->name,
+                'student_id' => $request->student_id,
+                'email' => $request->email,
+                'password' => Hash::make($request->password),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+
+            return redirect()->route('login')->with(
+                'success',
+                'Member account created successfully! You can now log in.'
+            );
+        }
+
+        // CLUB ADMIN REGISTRATION
+        $request->validate([
+            'staff_id' => 'required|string|max:50',
+            'requested_club_name' => 'required|string|max:255',
+        ]);
+
+        User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => \Illuminate\Support\Facades\Hash::make($request->password),
+            'password' => Hash::make($request->password),
             'role' => 'club_admin',
             'status' => 'pending',
             'staff_id' => $request->staff_id,
@@ -96,11 +132,14 @@ public function login(Request $request)
             'Club Admin registration submitted! Your account is pending System Admin approval.'
         );
     }
+
     public function logout(Request $request)
     {
         Auth::logout();
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect('/');
     }
 }
