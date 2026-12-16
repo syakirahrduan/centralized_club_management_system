@@ -47,14 +47,8 @@ class AuthController extends Controller
             ])->onlyInput('login_id', 'role');
         }
 
-        // CLUB ADMIN LOGIN
-        // Keep the existing Club Admin flow unchanged for now.
-        if ($request->role === 'club_admin') {
-            return redirect()->route('portal.placeholder');
-        }
-
-        // SYSTEM ADMIN LOGIN
-        $user = User::where('role', 'system_admin')
+        // CLUB ADMIN AND SYSTEM ADMIN LOGIN
+        $user = User::where('role', $request->role)
             ->where(function ($query) use ($request) {
                 $query->where('email', $request->login_id)
                       ->orWhere('staff_id', $request->login_id);
@@ -65,11 +59,19 @@ class AuthController extends Controller
             Auth::login($user);
             $request->session()->regenerate();
 
-            return redirect()->route('system_admin.dashboard');
+            // SYSTEM ADMIN REDIRECT
+            if ($user->role === 'system_admin') {
+                return redirect()->route('system_admin.dashboard');
+            }
+
+            // CLUB ADMIN REDIRECT
+            if ($user->role === 'club_admin') {
+                return redirect()->route('club_admin.dashboard');
+            }
         }
 
         return back()->withErrors([
-            'login_id' => 'Invalid System Admin credentials.',
+            'login_id' => 'Invalid login credentials.',
         ])->onlyInput('login_id', 'role');
     }
 

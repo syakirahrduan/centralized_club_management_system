@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Club;
 use Illuminate\Http\Request;
+use App\Notifications\ClubAdminApproved;
 
 class ClubAdminController extends Controller
 {
@@ -38,12 +39,20 @@ class ClubAdminController extends Controller
             'club_id' => 'required|exists:clubs,id'
         ]);
 
-        $admin = User::findOrFail($id);
-        
-        $admin->status = 'active'; 
-        $admin->club_id = $request->club_id; 
-        
+        $admin = User::where('role', 'club_admin')->findOrFail($id);
+
+        $wasApproved = $admin->status === 'active' && $admin->club_id !== null;
+
+        $admin->status = 'active';
+        $admin->club_id = $request->club_id;
+
         $admin->save();
+
+        if (!$wasApproved) {
+            $admin->notify(
+                new ClubAdminApproved($admin->club->name)
+            );
+        }
 
         return redirect()->back()->with('success', 'Club Admin approved and assigned successfully.');
     }
@@ -61,10 +70,20 @@ class ClubAdminController extends Controller
             'status' => 'required|in:pending,active,rejected'
         ]);
 
-        $admin = User::findOrFail($id);
+        $admin = User::where('role', 'club_admin')->findOrFail($id);
+
+        $wasApproved = $admin->status === 'active' && $admin->club_id !== null;
+
         $admin->status = $request->status;
         $admin->club_id = $request->club_id;
+
         $admin->save();
+
+        if (!$wasApproved && $admin->status === 'active' && $admin->club_id !== null) {
+            $admin->notify(
+                new ClubAdminApproved($admin->club->name)
+            );
+        }
 
         return redirect()->back()->with('success', 'Club Admin updated successfully.');
     }
