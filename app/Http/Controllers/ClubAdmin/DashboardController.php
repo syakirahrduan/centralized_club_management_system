@@ -29,11 +29,33 @@ class DashboardController extends Controller
         $club = $user->club;
 
         if (!$club) {
-            abort(403, 'No club has been assigned.');
+            return view('club-admin.no-club');
         }
 
+        $notifications = $user->unreadNotifications()
+            ->where('type', \App\Notifications\ClubAdminApproved::class)
+            ->get();
+
         return view('club-admin.dashboard', [
-            'club' => $club
+            'club' => $club,
+            'notifications' => $notifications
         ]);
+    }
+
+    public function dismissNotification($id)
+    {
+        $user = Auth::user();
+
+        if ($user->role !== 'club_admin' || $user->status !== 'active') {
+            abort(403, 'Unauthorized access.');
+        }
+
+        $notification = $user->unreadNotifications()
+            ->where('type', \App\Notifications\ClubAdminApproved::class)
+            ->findOrFail($id);
+
+        $notification->markAsRead();
+
+        return redirect()->route('club_admin.dashboard');
     }
 }

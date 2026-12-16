@@ -90,6 +90,9 @@ Route::middleware(['auth'])
         // Dashboard
         Route::get('/dashboard', [ClubAdminDashboardController::class, 'index'])
             ->name('dashboard');
+            
+        Route::post('/notifications/{id}/dismiss', [ClubAdminDashboardController::class, 'dismissNotification'])
+            ->name('notifications.dismiss');
 
         // Club Management
         Route::get('/club', [ClubAdminClubController::class, 'show'])
