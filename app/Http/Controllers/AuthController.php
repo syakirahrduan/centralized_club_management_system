@@ -15,38 +15,49 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    public function login(Request $request)
-    {
-        $request->validate([
-            'role' => 'required|in:member,club_admin,system_admin',
-            'login_id' => 'required|string',
-            'password' => 'required|string',
-        ]);
+    
+public function login(Request $request)
+{
+    $request->validate([
+        'role' => 'required|in:member,club_admin,system_admin',
+        'login_id' => 'required|string',
+        'password' => 'required|string',
+    ]);
 
-        // If Member or Club Admin is selected, redirect to blank page (groupmates' part)
-        if (in_array($request->role, ['member', 'club_admin'])) {
-            return redirect()->route('portal.placeholder');
-        }
+    // Member login under the other groupmember's scope
+    if ($request->role === 'member') {
+        return redirect()->route('portal.placeholder');
+    }
 
-        // System Admin authentication (supports Email or Staff ID)
-        $user = \App\Models\User::where('role', 'system_admin')
-            ->where(function ($query) use ($request) {
-                $query->where('email', $request->login_id)
-                      ->orWhere('staff_id', $request->login_id);
-            })
-            ->first();
+    // Find user based on selected role and login ID
+    $user = User::where('role', $request->role)
+        ->where(function ($query) use ($request) {
+            $query->where('email', $request->login_id)
+                  ->orWhere('staff_id', $request->login_id);
+        })
+        ->first();
 
-        if ($user && \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
-            \Illuminate\Support\Facades\Auth::login($user);
-            $request->session()->regenerate();
+    // Check whether the password is correct
+    if ($user && Hash::check($request->password, $user->password)) {
 
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        // Redirect based on user role
+        if ($user->role === 'system_admin') {
             return redirect()->route('system_admin.dashboard');
         }
 
-        return back()->withErrors([
-            'login_id' => 'Invalid System Admin credentials.',
-        ])->onlyInput('login_id', 'role');
+        if ($user->role === 'club_admin') {
+            return redirect()->route('club_admin.dashboard');
+        }
     }
+
+    return back()->withErrors([
+        'login_id' => 'Invalid login credentials.',
+    ])->onlyInput('login_id', 'role');
+}
+
 
     public function showRegister()
     {

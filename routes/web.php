@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\SystemAdmin\DashboardController;
 use App\Http\Controllers\SystemAdmin\ClubController;
+use App\Http\Controllers\ClubAdmin\DashboardController as ClubAdminDashboardController;
+use App\Http\Controllers\ClubAdmin\ClubController as ClubAdminClubController;
 
 // Public Routes (Login & Register)
 Route::get('/', [AuthController::class, 'showLogin'])->name('login');
@@ -53,4 +55,25 @@ Route::middleware(['auth', 'system.admin'])->prefix('system-admin')->name('syste
     Route::get('/settings', [\App\Http\Controllers\SystemAdmin\SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings/profile', [\App\Http\Controllers\SystemAdmin\SettingsController::class, 'updateProfile'])->name('settings.profile');
     Route::put('/settings/password', [\App\Http\Controllers\SystemAdmin\SettingsController::class, 'updatePassword'])->name('settings.password');
+});
+
+// Club Admin Routes
+Route::middleware(['auth'])->prefix('club-admin')->name('club_admin.')->group(function () {
+
+    // Dashboard
+    Route::get('/dashboard', [ClubAdminDashboardController::class, 'index'])
+        ->name('dashboard');
+
+    // Club Management
+    Route::get('/club', [ClubAdminClubController::class, 'show'])
+        ->name('club.show');
+
+    Route::get('/club/edit', [ClubAdminClubController::class, 'edit'])
+        ->name('club.edit');
+
+    Route::put('/club', [ClubAdminClubController::class, 'update'])
+        ->name('club.update');
+
+    Route::delete('/club', [ClubAdminClubController::class, 'destroy'])
+        ->name('club.destroy');
 });
