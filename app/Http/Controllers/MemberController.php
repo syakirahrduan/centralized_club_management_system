@@ -84,14 +84,4 @@ class MemberController extends Controller
         'Your account has been successfully deleted.'
     );
     }
-
-    // View Member's Clubs
-public function clubs()
-{
-    $member = Auth::user();
-
-    $clubs = $member->clubs()->get();
-
-    return view('member.clubs', compact('member', 'clubs'));
-}
 }

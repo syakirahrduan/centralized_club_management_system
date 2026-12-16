@@ -1,4 +1,4 @@
-@extends('member.layout')
+@extends('layouts.member')
 
 @section('title', $club->name . ' - ClubHub IIUM')
 

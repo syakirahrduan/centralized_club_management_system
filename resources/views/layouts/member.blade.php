@@ -12,26 +12,26 @@
     <style>
         body {
             background-color: #f8fafc;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             color: #0f172a;
         }
 
         .sidebar {
             height: 100vh;
             background:
-                radial-gradient(circle at 22% 7%, rgba(88,149,128,.96), transparent 36%),
+                radial-gradient(circle at 22% 7%, rgba(88, 149, 128, 0.96) 0%, rgba(98, 156, 138, 0.72) 15%, rgba(15, 76, 69, 0) 36%),
                 linear-gradient(175deg, #13544d 0%, #0b3833 45%, #06211e 100%);
             padding-top: 22px;
-            color: white;
+            color: #ffffff;
             position: fixed;
             width: 265px;
-            box-shadow: 4px 0 20px rgba(6,33,30,.08);
+            box-shadow: 4px 0 20px rgba(6, 33, 30, 0.08);
             z-index: 1030;
         }
 
         .sidebar-eyebrow {
             color: #dbb03c;
-            font-size: .68rem;
+            font-size: 0.68rem;
             font-weight: 700;
             letter-spacing: 1.4px;
             text-transform: uppercase;
@@ -45,20 +45,31 @@
             padding: 11px 20px;
             display: flex;
             align-items: center;
-            font-size: .93rem;
+            font-weight: 500;
+            font-size: 0.93rem;
             margin: 3px 12px;
             border-radius: 10px;
-            transition: .2s;
+            transition: all 0.2s ease;
+        }
+
+        .sidebar a i {
+            color: #94a3b8;
+            font-size: 1.05rem;
+            transition: color 0.2s ease;
         }
 
         .sidebar a:hover {
-            color: white;
-            background-color: rgba(255,255,255,.08);
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar a:hover i {
+            color: #34d399;
         }
 
         .sidebar a.active {
-            color: white;
-            background-color: rgba(13,148,136,.28);
+            color: #ffffff;
+            background-color: rgba(13, 148, 136, 0.28);
             border-left: 3px solid #dbb03c;
             font-weight: 600;
         }
@@ -68,32 +79,39 @@
         }
 
         .sidebar-footer {
-            border-top: 1px solid rgba(255,255,255,.12);
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
         }
 
         .member-avatar {
-            width: 40px;
-            height: 40px;
+            width: 38px;
+            height: 38px;
             border-radius: 50%;
-            background-color: rgba(219,176,60,.18);
+            object-fit: cover;
+            background-color: rgba(219, 176, 60, 0.18);
             border: 1.5px solid #dbb03c;
             color: #dbb03c;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: 700;
+            font-size: 0.85rem;
+            flex-shrink: 0;
         }
 
         .btn-logout {
-            border: 1px solid rgba(255,255,255,.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
             color: #e2e8f0;
             border-radius: 8px;
             padding: 8px 12px;
+            font-size: 0.86rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
         }
 
         .btn-logout:hover {
-            background-color: rgba(239,68,68,.18);
-            color: white;
+            background-color: rgba(239, 68, 68, 0.18);
+            border-color: rgba(239, 68, 68, 0.45);
+            color: #ffffff;
         }
 
         .main-content {
@@ -105,19 +123,46 @@
         .card {
             border: 1px solid #e2e8f0;
             border-radius: 14px;
-            box-shadow: 0 2px 10px rgba(15,23,42,.03);
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
         }
 
-        .btn-primary {
+        .btn-primary, .btn-iium {
             background-color: #0d9488;
             border-color: #0d9488;
             border-radius: 9px;
             font-weight: 600;
+            color: #ffffff;
         }
 
-        .btn-primary:hover {
+        .btn-primary:hover, .btn-primary:focus,
+        .btn-iium:hover, .btn-iium:focus {
             background-color: #0f766e;
             border-color: #0f766e;
+            color: #ffffff;
+        }
+
+        .badge-gold {
+            background-color: #dbb03c;
+            color: #0f172a;
+        }
+
+        .page-kicker {
+            color: #0d9488;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .club-card-hover {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+
+        .club-card-hover:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 14px 28px rgba(13, 148, 136, 0.12), 0 6px 12px rgba(15, 23, 42, 0.06);
+            border-color: #0d9488;
         }
 
         @media (max-width: 768px) {
@@ -142,42 +187,58 @@
 <div class="sidebar d-flex flex-column">
 
     <div class="px-4 mb-3">
-        <img src="{{ asset('images/clubhublogo.png') }}"
-             alt="ClubHub Logo"
-             style="height:60px; max-width:200px; object-fit:contain;">
+        <a href="{{ route('member.dashboard') }}" class="p-0 m-0 bg-transparent border-0">
+            <img src="{{ asset('images/clubhublogo.png') }}"
+                 alt="ClubHub Logo"
+                 style="height: 60px; width: auto; max-width: 200px; object-fit: contain;">
+        </a>
     </div>
 
-    <div class="sidebar-eyebrow">Member Portal</div>
+ <div class="sidebar-eyebrow">Member Portal</div>
 
     <a href="{{ route('member.dashboard') }}"
        class="{{ request()->routeIs('member.dashboard') ? 'active' : '' }}">
-        <i class="bi bi-grid me-2"></i> Dashboard
+        <i class="bi bi-speedometer2 me-2"></i> Dashboard
+    </a>
+
+    <a href="{{ route('member.clubs.index') }}"
+       class="{{ request()->routeIs('member.clubs.index', 'member.clubs.show') ? 'active' : '' }}">
+        <i class="bi bi-grid me-2"></i> Discover Clubs
+    </a>
+
+    <a href="{{ route('member.clubs.my') }}"
+       class="{{ request()->routeIs('member.clubs.my') ? 'active' : '' }}">
+        <i class="bi bi-house me-2"></i> My Clubs
+    </a>
+
+    <a href="{{ route('member.clubs.applications') }}"
+       class="{{ request()->routeIs('member.clubs.applications') ? 'active' : '' }}">
+        <i class="bi bi-file-earmark-text me-2"></i> My Applications
     </a>
 
     <a href="{{ route('member.profile') }}"
-   class="{{ request()->routeIs('member.profile') ? 'active' : '' }}">
-    <i class="bi bi-person-circle me-2"></i> My Profile
-    </a>
-
-    <a href="{{ route('member.clubs') }}"
-        class="{{ request()->routeIs('member.clubs') ? 'active' : '' }}">
-    <i class="bi bi-people me-2"></i> My Clubs
+       class="{{ request()->routeIs('member.profile*') ? 'active' : '' }}">
+        <i class="bi bi-person-circle me-2"></i> My Profile
     </a>
 
     <div class="mt-auto p-4 sidebar-footer">
 
         <div class="d-flex align-items-center mb-3">
 
-            <div class="member-avatar me-2">
-                {{ strtoupper(substr(auth()->user()->name ?? 'M', 0, 1)) }}
-            </div>
+            @if(auth()->user()->avatar_path ?? auth()->user()->avatar)
+                <img src="{{ asset('storage/' . (auth()->user()->avatar_path ?? auth()->user()->avatar)) }}" alt="Avatar" class="member-avatar me-2">
+            @else
+                <div class="member-avatar me-2">
+                    {{ strtoupper(substr(auth()->user()->name ?? 'CM', 0, 2)) }}
+                </div>
+            @endif
 
             <div class="overflow-hidden">
-                <div class="fw-bold text-truncate">
+                <div class="fw-bold fs-6 text-truncate">
                     {{ auth()->user()->name }}
                 </div>
-                <div style="font-size:.72rem; color:#dbb03c;">
-                    Member
+                <div style="font-size: 0.72rem; color: #dbb03c;">
+                    {{ auth()->user()->student_id ?? 'Club Member' }}
                 </div>
             </div>
 
@@ -194,6 +255,20 @@
 </div>
 
 <div class="main-content">
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
+            {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
+            {{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
     @yield('content')
 </div>
 
