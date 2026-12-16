@@ -237,12 +237,12 @@
 
             </a>
 
-            <a href="{{ url('/club-admin/members') }}"
-               class="{{ request()->is('club-admin/members*') ? 'active' : '' }}">
+            <a href="{{ route('club_admin.applications.index') }}" class="{{ request()->routeIs('club_admin.applications.*') ? 'active' : '' }}">
+                <i class="bi bi-file-earmark-text me-2"></i> Membership Applications
+            </a>
 
-                <i class="bi bi-people me-2"></i>
-                Member Approvals
-
+            <a href="{{ route('club_admin.members.index') }}" class="{{ request()->routeIs('club_admin.members.*') ? 'active' : '' }}">
+                <i class="bi bi-people me-2"></i> Members
             </a>
 
         @endif

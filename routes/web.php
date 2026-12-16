@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -9,6 +8,8 @@ use App\Http\Controllers\SystemAdmin\DashboardController;
 use App\Http\Controllers\SystemAdmin\ClubController;
 use App\Http\Controllers\ClubAdmin\DashboardController as ClubAdminDashboardController;
 use App\Http\Controllers\ClubAdmin\ClubController as ClubAdminClubController;
+use App\Http\Controllers\ClubAdmin\MembershipController;
+
 
 // Public Routes (Login & Register)
 Route::get('/', [AuthController::class, 'showLogin']);
@@ -19,10 +20,12 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.post');
 
+
 // Placeholder Route
 Route::get('/portal-placeholder', function () {
     return response('', 200);
 })->name('portal.placeholder');
+
 
 // System Admin Protected Routes
 Route::middleware(['auth', 'system.admin'])
@@ -55,6 +58,7 @@ Route::middleware(['auth', 'system.admin'])
         Route::put('/settings/password', [\App\Http\Controllers\SystemAdmin\SettingsController::class, 'updatePassword'])->name('settings.password');
     });
 
+
 // Member Account Management Routes
 Route::middleware(['auth'])
     ->prefix('member')
@@ -64,11 +68,8 @@ Route::middleware(['auth'])
         Route::get('/dashboard', [MemberController::class, 'index'])->name('dashboard');
 
         Route::get('/profile', [MemberController::class, 'profile'])->name('profile');
-
         Route::get('/profile/edit', [MemberController::class, 'edit'])->name('profile.edit');
-
         Route::put('/profile', [MemberController::class, 'update'])->name('profile.update');
-
         Route::delete('/profile', [MemberController::class, 'destroy'])->name('profile.destroy');
 
         // Club Discovery and Membership
@@ -81,7 +82,8 @@ Route::middleware(['auth'])
         Route::delete('/clubs/{club}/leave', [ClubDiscoveryController::class, 'leaveClub'])->name('clubs.leave');
     });
 
-// Club Admin Routes
+
+// Club Admin Protected Routes
 Route::middleware(['auth'])
     ->prefix('club-admin')
     ->name('club_admin.')
@@ -90,7 +92,8 @@ Route::middleware(['auth'])
         // Dashboard
         Route::get('/dashboard', [ClubAdminDashboardController::class, 'index'])
             ->name('dashboard');
-            
+
+        // Approval Notifications
         Route::post('/notifications/{id}/dismiss', [ClubAdminDashboardController::class, 'dismissNotification'])
             ->name('notifications.dismiss');
 
@@ -106,4 +109,23 @@ Route::middleware(['auth'])
 
         Route::delete('/club', [ClubAdminClubController::class, 'destroy'])
             ->name('club.destroy');
+
+        // Membership Management - Farisha
+        Route::get('/applications', [MembershipController::class, 'applications'])
+            ->name('applications.index');
+
+        Route::get('/members', [MembershipController::class, 'index'])
+            ->name('members.index');
+
+        Route::post('/members/{id}/approve', [MembershipController::class, 'approve'])
+            ->name('members.approve');
+
+        Route::post('/members/{id}/reject', [MembershipController::class, 'reject'])
+            ->name('members.reject');
+
+        Route::patch('/members/{id}/status', [MembershipController::class, 'updateStatus'])
+            ->name('members.updateStatus');
+
+        Route::delete('/members/{id}', [MembershipController::class, 'destroy'])
+            ->name('members.destroy');
     });
