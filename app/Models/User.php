@@ -29,6 +29,7 @@ class User extends Authenticatable
         'requested_club_name',
         'avatar_path',
         'club_id',
+        'phone_number',
     ];
 
     public function club()
